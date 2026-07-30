@@ -57,7 +57,7 @@ function slice(startAnchor, endAnchor) {
   return html.slice(start, end);
 }
 const clockSrc = slice("const ROWS = [", "const cellEls = {}");
-const selectionSrc = slice("const WORDS = Array.isArray", "function fitHero");
+const selectionSrc = slice("let WORDS = [];", "function fitHero");
 
 const sandbox = { window: {}, console };
 vm.createContext(sandbox);

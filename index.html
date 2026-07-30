@@ -335,8 +335,15 @@ const cellEls = {};
    Index from the LOCAL calendar date, not Date.now()/86400000 — the latter is UTC and
    would flip the word mid-evening here. No API, no tokens, no network: the screen stays
    correct with the WAN down — it is a resting screen, it must never show an error. */
-const WORDS = Array.isArray(window.TAGALOG_WORDS) ? window.TAGALOG_WORDS : [];
-const PINS = (window.TAGALOG_PINS && typeof window.TAGALOG_PINS === "object") ? window.TAGALOG_PINS : {};
+/* Rebindable, not const: the bank is RE-READ when words.js is re-fetched (see refreshBank
+   below), so a screen that has been up for weeks still gets today's pin. */
+let WORDS = [];
+let PINS = {};
+function readBank(){
+  WORDS = Array.isArray(window.TAGALOG_WORDS) ? window.TAGALOG_WORDS : [];
+  PINS = (window.TAGALOG_PINS && typeof window.TAGALOG_PINS === "object") ? window.TAGALOG_PINS : {};
+}
+readBank();
 function dayIndex(d){
   const days = Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())) / 86400000);
   return ((days % WORDS.length) + WORDS.length) % WORDS.length;
@@ -471,7 +478,38 @@ fit();
 goFullscreen();               // may be refused until the first touch; retried on gesture
 render();
 setInterval(render, 15000);   // design's cadence: 5-minute clock steps, 15s is ample
-setInterval(fit, 5000);       // browser chrome can auto-hide/appear; re-fit rather than assume
+setInterval(fit, 5000);
+/* ── content refresh (owner-visible defect, 2026-07-30) ──────────────────────────────
+   A resting screen runs for weeks. Rotation already survives midnight — renderWord
+   recomputes from the local date every tick — but the BANK ITSELF is whatever words.js was
+   at page load, so a date pin added today never reaches a screen that loaded yesterday.
+   That is not hypothetical: today's pin was on the server and the panel kept showing the
+   rotation word until it was reloaded by hand over adb.
+
+   RE-FETCH THE BANK, DO NOT RELOAD THE PAGE. location.reload() would also work, but a
+   navigation drops the Fullscreen API grant, and the panel would then sit showing browser
+   chrome until somebody physically walks over and taps it — trading a stale word for a
+   broken frame. Re-injecting the script re-runs exactly the two global assignments the
+   original <script> tag made: no navigation, no flicker, fullscreen intact.
+
+   A failed fetch is deliberately a NO-OP. The screen keeps the last good bank and tries
+   again next tick, which is correct for an ambient display on a flaky network — the
+   alternative is a blank panel. This is a documented exception to fail-loudly, not a
+   swallowed error: the publish path that ships words.js carries its own loud parity and
+   edge checks, so a real distribution failure is caught there, where it can be acted on. */
+function refreshBank(){
+  const s = document.createElement("script");
+  s.src = "./words.js?t=" + Date.now();   // cache-buster: panel browsers cache statics hard
+  s.onload = () => {
+    s.remove();
+    readBank();
+    lastWordKey = null; heroFitted = false;                               // force a repaint — the day key can be unchanged while the CONTENT changed
+    render();
+  };
+  s.onerror = () => s.remove();
+  document.head.appendChild(s);
+}
+setInterval(refreshBank, 300000);         // 5 min: a pin edited now is on the wall within 5       // browser chrome can auto-hide/appear; re-fit rather than assume
 </script>
 </body>
 </html>
