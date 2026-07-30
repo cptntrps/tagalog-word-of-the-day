@@ -100,7 +100,8 @@ It checks the things that are not verifiable by eye:
   top-to-bottom, and the spoken line matches the lit tokens one-for-one
 
 Changes to the published `main` branch arrive through a protected pull request. The release
-path runs this test and verifies the merged remote commit before reporting success.
+path runs this test and verifies the merged remote commit before reporting success. Its durable
+workflow also resumes after a worker restart instead of requiring a manual repository lease.
 
 ## Display notes
 
