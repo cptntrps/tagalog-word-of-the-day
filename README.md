@@ -99,6 +99,9 @@ It checks the things that are not verifiable by eye:
 - **for all 288 five-minute steps of the day**, the lit cells read strictly left-to-right and
   top-to-bottom, and the spoken line matches the lit tokens one-for-one
 
+Changes to the published `main` branch arrive through a protected pull request. The release
+path runs this test and verifies the merged remote commit before reporting success.
+
 ## Display notes
 
 The design is authored at exactly 1280×800 and every size in it is absolute, so the page never
